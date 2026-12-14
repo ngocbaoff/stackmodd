@@ -4,7 +4,7 @@ name: Build StackMod Forge 1.20.4
 on:
   workflow_dispatch:
   push:
-    branches: [ "main", "master" ]
+    branches: [main, master]
 
 permissions:
   contents: read
@@ -28,13 +28,31 @@ jobs:
         with:
           gradle-version: '8.8'
 
+      - name: Find Gradle project
+        id: project
+        shell: bash
+        run: |
+          echo "Repository structure:"
+          find . -maxdepth 4 -type f | sort | head -200
+
+          FILE=$(find . -name settings.gradle -not -path '*/.gradle/*' -print -quit)
+
+          if [ -z "$FILE" ]; then
+            echo "ERROR: Cannot find settings.gradle"
+            exit 1
+          fi
+
+          DIR=$(dirname "$FILE")
+          echo "dir=$DIR" >> "$GITHUB_OUTPUT"
+          echo "Found Gradle project: $DIR"
+
       - name: Build mod
-        run: gradle --no-daemon build
+        run: gradle --no-daemon -p "${{ steps.project.outputs.dir }}" build
 
       - name: Upload JAR
         uses: actions/upload-artifact@v4
         with:
           name: stackmod-forge-1.20.4
-          path: build/libs/*.jar
+          path: "**/build/libs/*.jar"
           if-no-files-found: error
           retention-days: 14
